@@ -63,7 +63,7 @@ resumen <- df_idaho %>%
 
 head(resumen)
 ```
-Entre 1980 y 2016, los incendios de causa **Natural** acumulan cerca de 13,7 millones de acres quemados en Idaho, casi cuatro veces más que los de causa **Human** (3,8 millones). Esto sugiere que, aunque los incendios humanos pueden ser más frecuentes, los de origen natural (rayos, sequías) tienden a producir los eventos más extensos.
+Los incendios de causa Natural acumulan cerca de 13,7 millones de acres quemados entre 1980 y 2016, frente a 3,8 millones de causa Human.
 
 ### 6 Visualización clara de los resultados
 ```{r}
@@ -85,7 +85,7 @@ p <- ggplot(resumen, aes(
 
 ggplotly(p, tooltip = "text")
 ```
-El pico más alto de la serie ocurre en **2007** con incendios de causa Natural (~2,24 millones de acres en ese solo año), seguido de 2012 y 2000. Esto muestra que el total histórico no está distribuido de forma uniforme: unos pocos años extremos concentran gran parte de los acres quemados, mientras que la mayoría de los años presentan valores mucho más bajos.
+El año con más acres quemados es 2007, con incendios de causa Natural (~2,24 millones de acres).
 
 ## Ejercicio 2
 
@@ -125,7 +125,7 @@ tabla_medallas <- medallas_top5 %>%
 
 reactable(tabla_medallas)
 ```
-Athletics (192) y Swimming (191) lideran de forma muy cercana, seguidos por Rowing (144). Football (106) y Hockey (99) reparten menos medallas individuales porque son deportes de equipo: cada medalla representa a un plantel completo, no a una sola persona, lo que reduce el conteo de "medallas" aunque el número de eventos sea similar.
+Athletics (192) y Swimming (191) son los deportes con más medallas, seguidos de Rowing (144), Football (106) y Hockey (99).
 
 ### 2 Distribución de la edad de los ganadores de medallas en los cinco principales deportes
 ```{r}
@@ -158,7 +158,7 @@ p_edad <- ggplot(medallas_top5, aes(x = Sport, y = Age, fill = Sport,
 ggplotly(p_edad, tooltip = "text")
 
 ```
-La edad mediana varía de 22 años en Swimming a 28 en Rowing, con Athletics y Hockey alrededor de 26-27. Swimming y Football concentran a los medallistas más jóvenes (edades mínimas de 16 y 17 años), mientras que Rowing exige más experiencia y madurez física, reflejado en su rango de edad más alto (20 a 40 años).
+La edad mediana de los medallistas va de 22 años en Swimming a 28 en Rowing.
 
 ### 3 Equipos nacionales (NOC) que ganaron el mayor número de medallas en cada uno de los cinco principales deportes
 ```{r}
@@ -172,7 +172,7 @@ equipos_top <- medallas_top5 %>%
 
 reactable(equipos_top)
 ```
-Estados Unidos domina Athletics (46 medallas) y, de forma aún más marcada, Swimming (71 medallas), reflejo de su tradicional fortaleza en ambos deportes. Alemania lidera los dos deportes de equipo, Football (35) y Hockey (33), mientras que Gran Bretaña se queda con Rowing (26). Ningún país repite como líder en más de dos disciplinas, lo que indica que el dominio deportivo en 2016 estuvo repartido entre varias potencias.
+Estados Unidos lidera en Athletics (46) y Swimming (71), Alemania en Football (35) y Hockey (33), y Gran Bretaña en Rowing (26).
 
 ### 4 Resumen de la tendencia del peso de los atletas masculinos y femeninos ganadores en los cinco principales deportes
 ```{r}
@@ -208,7 +208,7 @@ p_peso <- ggplot(peso_resumen, aes(
 
 ggplotly(p_peso, tooltip = "text")
 ```
-En los cinco deportes, los hombres pesan en promedio entre 13 y 17 kg más que las mujeres, una diferencia consistente con la composición corporal esperada por sexo. La brecha es más amplia en Swimming y Rowing (+17 kg) y algo menor en Football (+13 kg), lo que sugiere que estos dos deportes de resistencia demandan mayor masa muscular en la categoría masculina.
+Los hombres pesan en promedio entre 13 y 17 kg más que las mujeres en los cinco deportes.
 
 ## Ejercicio 3
 
@@ -264,7 +264,7 @@ df3_final <- unite(df3_sep, "State-Code", State, Code, sep = "-")
 
 knitr::kable(head(df3_final, 5))
 ```
-El recorrido completo (`gather` → `spread` → `unite` → `separate` → `unite`) devuelve el mismo contenido con el que partimos: las columnas de años vuelven a quedar separadas y `State`/`Code` terminan unidas otra vez. Esto confirma que estas operaciones son reversibles y que ninguna información se pierde al pasar entre formato ancho y formato largo.
+El recorrido `gather` → `spread` → `unite` → `separate` → `unite` devuelve los mismos datos con los que se partió.
 
 ## Ejercicio 4 (final de la clase)
 Cree el histograma utilizando `ggplot()` con `geom_hist()` y un tamaño de la celda de 500. Los datos están claramente sesgados hacia el extremo inferior del número de acres quemados.
