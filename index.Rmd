@@ -11,7 +11,7 @@ documentclass: book
 Valeria Florez y Katherin Barrera
 
 *Carga de Librerias*
-```{r}
+```{r, message=FALSE, warning=FALSE}
 library(readr)
 library(dplyr)
 library(ggplot2)
