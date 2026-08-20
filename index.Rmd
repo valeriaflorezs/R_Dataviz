@@ -1,0 +1,279 @@
+---
+title: "Entregables R - Visualización de Datos"
+author: "Valeria Florez y Katherin Barrera"
+date: "`r Sys.Date()`"
+site: bookdown::bookdown_site
+output: bookdown::gitbook
+documentclass: book
+---
+
+# Entregable 2
+Valeria Florez y Katherin Barrera
+
+*Carga de Librerias*
+```{r}
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(plotly)
+library(tidyverse)
+library(reactable)
+```
+
+## Ejercicio 1
+A partir del dataset df, el cual trata de los incendios forestales, realice las siguientes tareas:
+
+1- Filtrar los registros para incluir únicamente los incendios ocurridos en el estado de Idaho.
+2- Seleccionar únicamente las columnas YEAR_, CAUSE y TOTALACRES.
+3- Renombrar estas columnas con nombres más claros y descriptivos.
+4- Agrupar la información por CAUSE y YEAR_.
+5- Resumir el total de acres quemados para cada combinación de causa y año.
+6- Elaborar una visualización que muestre los resultados de manera clara.
+
+```{r}
+df <- read_csv("RDataSets/StudyArea.csv")
+```
+### 1 Filtrar los registros para incluir únicamente los incendios ocurridos en el estado de Idaho.
+```{r}
+df_idaho <- df %>%
+  filter(STATE == "Idaho")
+```
+
+### 2 Seleccionar únicamente las columnas YEAR_, CAUSE y TOTALACRES.
+```{r}
+df_idaho <- df_idaho %>%
+  select(YEAR_, CAUSE, TOTALACRES)
+```
+
+### 3 Renombrar columnas con nombres más claros
+```{r}
+df_idaho <- df_idaho %>%
+  rename(
+    anio        = YEAR_,
+    causa       = CAUSE,
+    acres_quemados = TOTALACRES
+  )
+```
+
+### 4 y 5 Agrupar por causa y año, y resumir el total de acres quemados
+```{r}
+resumen <- df_idaho %>%
+  group_by(causa, anio) %>%
+  summarise(total_acres = sum(acres_quemados, na.rm = TRUE), .groups = "drop")
+
+head(resumen)
+```
+
+### 6 Visualización clara de los resultados
+```{r}
+p <- ggplot(resumen, aes(
+      x = anio, y = total_acres, color = causa, group = causa,
+      text = paste0("Año: ", anio,
+                     "<br>Causa: ", causa,
+                     "<br>Acres: ", round(total_acres, 1))
+    )) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.5) +
+  labs(
+    title = "Total de acres quemados por año y causa en Idaho",
+    x = "Año",
+    y = "Total de acres quemados",
+    color = "Causa"
+  ) +
+  theme_minimal()
+
+ggplotly(p, tooltip = "text")
+```
+
+## Ejercicio 2
+
+Trabajaremos con el conjunto de datos de 120 años de historia olímpica adquirido por Randi Griffin en Randi-Griffin y puesto a disposición en athlete_events.
+Su tarea consiste en identificar los cinco deportes más importantes según el mayor número de medallas otorgadas en el año 2016, y luego realizar el siguiente análisis:
+
+1- Genere una tabla que indique el número de medallas concedidas en cada uno de los cinco principales deportes en 2016.
+2- Elabore una tabla que muestre la distribución de la edad de los ganadores de medallas en los cinco principales deportes en 2016.
+3- Identifique qué equipos nacionales ganaron el mayor número de medallas en los cinco principales deportes en 2016.
+4- Presente un resumen de la tendencia del peso de los atletas masculinos y femeninos ganadores en los cinco principales deportes en 2016.
+
+```{r}
+df2 <- read_csv("RDataSets/athlete_events.csv")
+```
+```{r}
+medallas_2016 <- df2 %>%
+  filter(Year == 2016, !is.na(Medal))
+
+top5_deportes <- medallas_2016 %>%
+  count(Sport, name = "total_medallas") %>%
+  arrange(desc(total_medallas)) %>%
+  slice_head(n = 5)
+
+top5_deportes
+```
+
+```{r}
+medallas_top5 <- medallas_2016 %>%
+  filter(Sport %in% top5_deportes$Sport)
+```
+
+### 1 Número de medallas concedidas en cada uno de los cinco principales deportes en 2016
+```{r}
+tabla_medallas <- medallas_top5 %>%
+  count(Sport, name = "total_medallas") %>%
+  arrange(desc(total_medallas))
+
+reactable(tabla_medallas)
+```
+
+### 2 Distribución de la edad de los ganadores de medallas en los cinco principales deportes
+```{r}
+distribucion_edad <- medallas_top5 %>%
+  group_by(Sport) %>%
+  summarise(
+    edad_min     = min(Age, na.rm = TRUE),
+    edad_max     = max(Age, na.rm = TRUE),
+    edad_media   = mean(Age, na.rm = TRUE),
+    edad_mediana = median(Age, na.rm = TRUE),
+    edad_sd      = sd(Age, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+reactable(distribucion_edad)
+```
+
+```{r}
+p_edad <- ggplot(medallas_top5, aes(x = Sport, y = Age, fill = Sport,
+      text = paste0("Deporte: ", Sport))) +
+  geom_boxplot() +
+  labs(
+    title = "Distribución de la edad de los ganadores de medalla (2016)",
+    x = "Deporte",
+    y = "Edad"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+ggplotly(p_edad, tooltip = "text")
+
+```
+
+### 3 Equipos nacionales (NOC) que ganaron el mayor número de medallas en cada uno de los cinco principales deportes
+```{r}
+equipos_top <- medallas_top5 %>%
+  group_by(Sport, NOC) %>%
+  summarise(total_medallas = n(), .groups = "drop") %>%
+  arrange(Sport, desc(total_medallas)) %>%
+  group_by(Sport) %>%
+  slice_max(total_medallas, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+reactable(equipos_top)
+```
+
+### 4 Resumen de la tendencia del peso de los atletas masculinos y femeninos ganadores en los cinco principales deportes
+```{r}
+peso_resumen <- medallas_top5 %>%
+  group_by(Sport, Sex) %>%
+  summarise(
+    peso_medio    = mean(Weight, na.rm = TRUE),
+    peso_mediana  = median(Weight, na.rm = TRUE),
+    peso_sd       = sd(Weight, na.rm = TRUE),
+    n_atletas     = n(),
+    .groups = "drop"
+  )
+
+reactable(peso_resumen)
+```
+
+```{r}
+# peso promedio por deporte, separado por sexo
+p_peso <- ggplot(peso_resumen, aes(
+      x = Sport, y = peso_medio, fill = Sex,
+      text = paste0("Deporte: ", Sport,
+                     "<br>Sexo: ", Sex,
+                     "<br>Peso promedio: ", round(peso_medio, 1), " kg")
+    )) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Peso promedio de los ganadores de medalla por deporte y sexo (2016)",
+    x = "Deporte",
+    y = "Peso promedio (kg)",
+    fill = "Sexo"
+  ) +
+  theme_minimal()
+
+ggplotly(p_peso, tooltip = "text")
+```
+
+## Ejercicio 3
+
+Considere el conjunto de datos us_state_population.tsv ubicado en la carpeta de datos de Python de github. Repita el procedimiento planteado en cada ítem de esta sección para obtener el nuevo dataframe con las nuevas columnas Year y Population. Realice unión y separación utilizando las columnas State y Code.
+
+```{r, message=FALSE, warning=FALSE}
+df3 <- read_tsv("RDataSets/us_state_population.tsv")
+head(df3, n = 5)
+```
+
+### Recopilación
+Utilizanos `gather()` para convertir las columnas de años en dos nuevas columnas: `Year` (key) y `Population` (value). Dejamos fijas `State` y `Code`.
+
+```{r}
+df3_reco <- df3 %>%
+  gather(-State, -Code, key = "Year", value = "Population")
+
+knitr::kable(head(df3_reco, 5))
+```
+
+### Distribución
+Ahora hacemos el proceso inverso: usamos `spread()` para volver a poner cada año como una columna, comprobando que recuperamos la forma original de los datos.
+
+```{r}
+df3_dis <- df3_reco %>%
+  spread(key = Year, value = Population)
+
+knitr::kable(head(df3_dis, 5))
+```
+
+### Separación
+Como `State` y `Code` ya vienen en columnas separadas, primero las unimos para simular el escenario del ejemplo (`State-Country Name`) y luego las separamos de nuevo.
+
+```{r}
+df3_unido <- df3_dis %>%
+  unite("State-Code", State, Code, sep = "-")
+
+knitr::kable(head(df3_unido, 5))
+```
+
+```{r}
+df3_sep <- df3_unido %>%
+  separate("State-Code", into = c("State", "Code"), sep = "-")
+
+knitr::kable(head(df3_sep, 5))
+```
+
+### Unión
+Finalmente, repetimos la unión de `State` y `Code` sobre el dataframe ya separado.
+
+```{r}
+df3_final <- unite(df3_sep, "State-Code", State, Code, sep = "-")
+
+knitr::kable(head(df3_final, 5))
+```
+
+
+## Ejercicio 4 (final de la clase)
+Cree el histograma utilizando `ggplot()` con `geom_hist()` y un tamaño de la celda de 500. Los datos están claramente sesgados hacia el extremo inferior del número de acres quemados.
+
+```{r}
+datos <- read_csv("RDataSets/StudyArea.csv")
+```
+
+```{r hist_vizest,message=FALSE,warning=FALSE}
+datos %>%
+  select(ORGANIZATI, STATE, YEAR_, TOTALACRES, CAUSE) %>%
+  filter(TOTALACRES >= 1000) %>%
+  ggplot(aes(x = TOTALACRES)) +
+  geom_histogram(binwidth = 500) +
+  labs(x = "Total Acres", y = "Número de incendios") +
+  theme_bw()
+```
+El histograma muestra un fuerte sesgo hacia la derecha ya que la mayoría de los incendios queman pocos acres (frecuencias altas cerca de 0), mientras que muy pocos incendios extremos alcanzan hasta 600.000 acres, formando una cola larga de valores atípicos.

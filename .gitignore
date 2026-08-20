@@ -1,0 +1,12 @@
+RDataSets/*
+!RDataSets/StudyArea.csv
+!RDataSets/athlete_events.csv
+!RDataSets/us_state_population.tsv
+
+book_files/
+book.Rmd
+book.knit.md
+*.Rproj.user/
+.Rhistory
+.RData
+.Rproj.user
